@@ -123,18 +123,34 @@ Confirm-That ($worst -lt 0.05) 'sound is back to the original' "worst error $([M
 
 $key = "$base\Render\$render\FxProperties"
 $vendor = @{ 5 = '{62dc1a93-ae24-464c-a43e-452f824c4250}'; 6 = '{637c490d-eee3-4c0a-973f-371958802da2}'; 7 = '{13AB3EBD-137E-4903-9D89-60BE8277FD17}' }
-$script = @"
-New-Item '$key' -Force | Out-Null
-Set-ItemProperty '$key' '$effects,5' '$($vendor[5])'
-Set-ItemProperty '$key' '$effects,6' '$($vendor[6])'
-Set-ItemProperty '$key' '$effects,7' '$($vendor[7])'
-"@
-$seedFile = Join-Path $env:SystemRoot 'Temp\eqaudio-seed.ps1'
-Set-Content $seedFile $script
-schtasks /create /tn EQaudioSeed /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /f /tr "powershell -NoProfile -ExecutionPolicy Bypass -File $seedFile" | Out-Null
-schtasks /run /tn EQaudioSeed | Out-Null
-Start-Sleep 4
-schtasks /delete /tn EQaudioSeed /f | Out-Null
+Add-Type @'
+using System;
+using System.ComponentModel;
+using System.Runtime.InteropServices;
+using System.Text;
+public static class Seed {
+    [DllImport("ntdll.dll")] static extern int RtlAdjustPrivilege(int privilege, bool enable, bool thread, out bool before);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern int RegCreateKeyExW(IntPtr root, string path, int reserved, string type, int options, int access, IntPtr security, out IntPtr key, out int state);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern int RegSetValueExW(IntPtr key, string name, int reserved, int type, byte[] data, int size);
+    [DllImport("advapi32.dll")] static extern int RegCloseKey(IntPtr key);
+    static void Check(int code) { if (code != 0) throw new Win32Exception(code); }
+    public static void Write(string path, string[] names, string[] values) {
+        bool before;
+        RtlAdjustPrivilege(17, true, false, out before);
+        RtlAdjustPrivilege(18, true, false, out before);
+        IntPtr key;
+        int state;
+        Check(RegCreateKeyExW(new IntPtr(unchecked((int)0x80000002)), path, 0, null, 4, 0x20006, IntPtr.Zero, out key, out state));
+        try {
+            for (int i = 0; i < names.Length; i++) {
+                byte[] data = Encoding.Unicode.GetBytes(values[i] + "\0");
+                Check(RegSetValueExW(key, names[i], 0, 1, data, data.Length));
+            }
+        } finally { RegCloseKey(key); }
+    }
+}
+'@
+[Seed]::Write($key.Replace('HKLM:\', ''), [string[]](5, 6, 7 | ForEach-Object { "$effects,$_" }), [string[]](5, 6, 7 | ForEach-Object { $vendor[$_] }))
 $seeded = Read-Effects $render
 Write-Host "effects with a vendor driver:`n$seeded"
 if ($seeded -match '62dc1a93') {
