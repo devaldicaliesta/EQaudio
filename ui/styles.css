@@ -293,6 +293,8 @@ li:hover .row-delete,
 }
 
 main {
+  scrollbar-width: thin;
+  scrollbar-color: var(--muted) transparent;
   display: grid;
   grid-template-rows: auto auto minmax(300px, 1fr) auto auto;
   min-width: 0;
@@ -602,6 +604,10 @@ main {
   margin: 0;
   padding: 9px 4px 0;
   color: var(--muted);
+}
+
+.status-line:has(.shown) .status {
+  visibility: hidden;
 }
 
 .status .risk {

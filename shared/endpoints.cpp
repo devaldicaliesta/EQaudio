@@ -240,44 +240,34 @@ void ensureMode(std::vector<Value>& values, int index) {
 
 void place(std::vector<Value>& values) {
     const std::wstring ours = product::kApoClsidText;
-    const bool composite = find(values, effect(13)).exists || find(values, effect(14)).exists || find(values, effect(15)).exists;
-    if (composite) {
-        const int target = find(values, effect(15)).exists || !find(values, effect(14)).exists ? 15 : 14;
-        auto items = strings(find(values, effect(target)));
-        items.push_back(ours);
-        find(values, effect(target)) = multiValue(effect(target), items);
-        ensureMode(values, target == 15 ? 7 : 6);
-        return;
-    }
-    std::wstring stream = single(values, 5);
-    std::wstring mode = single(values, 6);
-    const std::wstring endpoint = single(values, 7);
-    if (stream.empty() && mode.empty() && endpoint.empty()) {
-        stream = single(values, 1);
-        mode = single(values, 2);
-        if (!stream.empty()) {
-            find(values, effect(5)) = singleValue(effect(5), stream);
-            ensureMode(values, 5);
-        }
-        if (!mode.empty()) {
-            find(values, effect(6)) = singleValue(effect(6), mode);
-            ensureMode(values, 6);
+    const auto present = [&](int index) { return find(values, effect(index)).exists; };
+    const bool lists = present(13) || present(14) || present(15);
+    if (!lists && single(values, 5).empty() && single(values, 6).empty() && single(values, 7).empty()) {
+        for (const int index : {1, 2}) {
+            const std::wstring older = single(values, index);
+            if (older.empty()) continue;
+            find(values, effect(index + 4)) = singleValue(effect(index + 4), older);
+            ensureMode(values, index + 4);
         }
     }
-    if (mode.empty()) {
+    const bool occupied = !single(values, 6).empty();
+    if (!lists && !occupied) {
         find(values, effect(6)) = singleValue(effect(6), ours);
         ensureMode(values, 6);
         return;
     }
-    if (endpoint.empty()) {
-        find(values, effect(7)) = singleValue(effect(7), ours);
-        ensureMode(values, 7);
-        return;
+    if (occupied) {
+        for (const int index : {5, 6, 7}) {
+            const std::wstring current = single(values, index);
+            if (!current.empty()) find(values, effect(index + 8)) = multiValue(effect(index + 8), {current});
+        }
+        for (const int index : {5, 6, 7}) find(values, effect(index)).exists = false;
+    } else {
+        find(values, effect(6)).exists = false;
     }
-    if (!stream.empty()) find(values, effect(13)) = multiValue(effect(13), {stream});
-    find(values, effect(14)) = multiValue(effect(14), {mode, ours});
-    find(values, effect(15)) = multiValue(effect(15), {endpoint});
-    for (const int index : {5, 6, 7}) find(values, effect(index)).exists = false;
+    auto items = strings(find(values, effect(14)));
+    items.push_back(ours);
+    find(values, effect(14)) = multiValue(effect(14), items);
     ensureMode(values, 6);
 }
 

@@ -29,7 +29,7 @@ setInterval(() => {
 
 setInterval(() => {
   const device = devices.find((item) => item.guid === monitored);
-  if (!device?.attached || scenario === 'quiet') return;
+  if (!device?.attached || scenario === 'quiet' || scenario === 'bypassed') return;
   emit('status', JSON.stringify({ running: true, sampleRate: device.sampleRate, channels: 2, hash: hashText(texts.get(monitored) ?? ''), limiter: 0, load: 0.004 }));
 }, 400);
 

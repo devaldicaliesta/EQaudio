@@ -20,6 +20,7 @@ let selected = null;
 let comparing = false;
 let busy = false;
 let live = { running: false, at: 0 };
+let heard = { from: 0, at: 0 };
 let edit = { key: '', at: 0 };
 const history = new Map();
 
@@ -486,13 +487,15 @@ function renderExtras() {
 function renderStatus() {
   const item = device();
   const current = slot();
-  const fresh = live.running && performance.now() - live.at < 1600;
+  const now = performance.now();
+  const fresh = live.running && now - live.at < 1600;
+  const bypassed = !fresh && now - heard.at < 1000 && now - Math.max(heard.from, live.at) > 4000;
   let engine = '';
   if (item) {
     if (!item.attached) engine = t('enginePreview');
     else if (!current.on) engine = t('engineOff');
     else if (fresh) engine = t('engineRunning', { rate: formatNumber(live.sampleRate / 1000) });
-    else engine = t('engineIdle');
+    else engine = t(bypassed ? 'engineBypassed' : 'engineIdle');
   }
   const { preamp, clips } = analyse(current.profile, guid ? rateOf(guid) : 48000);
   const level = { className: '', textContent: '' };
@@ -504,6 +507,7 @@ function renderStatus() {
   else if (holding) level.textContent = t('limiterWorking', { db: formatNumber(-live.limiter) });
   else level.textContent = preamp < 0 ? t('headroomLower', { db: formatNumber(-preamp) }) : t('headroomNone');
   $('status-engine').textContent = engine;
+  $('status-engine').className = item?.attached && current.on && bypassed ? 'risk' : '';
   Object.assign($('status-level'), level);
 }
 
@@ -531,6 +535,7 @@ async function choose(next) {
   selected = null;
   comparing = false;
   live = { running: false, at: 0 };
+  heard = { from: 0, at: 0 };
   dial.spectrum = null;
   edit = { key: '', at: 0 };
   if (guid) {
@@ -850,7 +855,12 @@ document.addEventListener('keydown', (event) => {
   }
 });
 
-on('spectrum', (payload) => dial.hear(payload.split(',').map(Number)));
+on('spectrum', (payload) => {
+  const bins = payload.split(',').map(Number);
+  const now = performance.now();
+  if (Math.max(...bins) > -70) heard = { from: now - heard.at > 1000 ? now : heard.from, at: now };
+  dial.hear(bins);
+});
 on('status', (payload) => {
   const status = JSON.parse(payload);
   if (status.running) live = { ...status, at: performance.now() };

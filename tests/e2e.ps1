@@ -202,6 +202,10 @@ foreach ($index in 1, 2, 5, 6, 7) { Set-ItemProperty $backup.PSPath "$effects,$i
 Test-Layout 'Equalizer APO on effect lists' $shared $composite @($stream, $mode, $endpoint) @($otherPre, $otherPost)
 Remove-Item 'HKLM:\SOFTWARE\EqualizerAPO' -Recurse
 
+$mixed = $composite.Clone()
+foreach ($name in $legacy.Keys) { $mixed[$name] = $legacy[$name] }
+Test-Layout 'vendor effects and lists' $mixed $mixed @($stream, $mode, $endpoint) @()
+
 Confirm-That (-not (Test-Path "HKLM:\SOFTWARE\Classes\CLSID\$ours")) 'uninstall removes the registration'
 Confirm-That (-not (Test-Path 'HKLM:\SOFTWARE\EQaudio')) 'uninstall removes its settings key'
 $null = Invoke-Ctl @('restart-audio')
