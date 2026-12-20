@@ -1,0 +1,51 @@
+name: build
+
+on:
+  push:
+    branches: [main, "dev/**"]
+    tags: ["v*"]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - name: Configure
+        run: cmake -S . -B build -G "Visual Studio 17 2022" -A x64
+      - name: Build
+        run: cmake --build build --config Release --parallel -- /v:minimal /clp:ErrorsOnly
+      - name: Unit tests
+        run: ctest --test-dir build -C Release --output-on-failure -V
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binaries
+          path: |
+            build/Release/*.exe
+            build/Release/*.dll
+          if-no-files-found: error
+
+  audio:
+    needs: build
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: binaries
+          path: bin
+      - name: Install a virtual sound card
+        shell: pwsh
+        run: ./tests/virtual-cable.ps1
+      - name: Measure real sound through Windows
+        shell: pwsh
+        run: ./tests/e2e.ps1 -Bin "$pwd\bin" -Tools "$pwd\bin"
