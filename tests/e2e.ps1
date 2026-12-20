@@ -41,9 +41,11 @@ function Invoke-Ctl([string[]]$Arguments) {
 }
 
 function Measure-Tones([int]$Seconds = 2, [string]$Source = $capture) {
-    $lines = & $probe $render $Source $Seconds 2>$null
-    if ($LASTEXITCODE -ne 0 -or -not $lines) { throw "probe failed with code $LASTEXITCODE" }
-    @($lines)[-1] | ConvertFrom-Json
+    $output = & $probe $render $Source $Seconds 2>&1
+    $code = $LASTEXITCODE
+    $lines = @($output | Where-Object { $_ -is [string] -and $_.StartsWith('{') })
+    if ($code -ne 0 -or -not $lines) { throw "probe failed with code ${code}: $($output -join ' ')" }
+    $lines[-1] | ConvertFrom-Json
 }
 
 function Compare-Tones($Measured, $Reference, $Expected) {

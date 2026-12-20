@@ -14,6 +14,11 @@ foreach ($name in 'AudioEndpointBuilder', 'Audiosrv') {
     Set-Service $name -StartupType Automatic
     Start-Service $name
 }
+$consent = 'SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\microphone'
+foreach ($path in "HKLM:\$consent", "HKCU:\$consent", "HKCU:\$consent\NonPackaged") {
+    New-Item $path -Force | Out-Null
+    Set-ItemProperty $path Value Allow
+}
 $setup = Start-Process "$folder\files\VBCABLE_Setup_x64.exe" '-i', '-h' -PassThru
 if (-not $setup.WaitForExit(90000)) { $setup.Kill() }
 $render = 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\MMDevices\Audio\Render'
