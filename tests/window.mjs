@@ -22,7 +22,20 @@ for (let i = 0; i < 60 && !browser; i++) {
   browser = await chromium.connectOverCDP('http://127.0.0.1:9333').catch(() => null);
 }
 if (!browser) throw new Error('the window did not open');
-const page = browser.contexts()[0].pages().find((item) => item.url().startsWith('https://eqaudio.example/')) ?? (await browser.contexts()[0].waitForEvent('page'));
+const pages = () => browser.contexts().flatMap((context) => context.pages());
+const screen = (name) =>
+  execFileSync('powershell', ['-NoProfile', '-Command', `Add-Type -AssemblyName System.Windows.Forms, System.Drawing; $b = [Windows.Forms.Screen]::PrimaryScreen.Bounds; $i = New-Object Drawing.Bitmap $b.Width, $b.Height; [Drawing.Graphics]::FromImage($i).CopyFromScreen($b.Location, [Drawing.Point]::Empty, $b.Size); $i.Save('${join(shots, name)}')`]);
+let page;
+for (let i = 0; i < 40 && !page; i++) {
+  page = pages().find((item) => item.url().startsWith('https://eqaudio.example/'));
+  if (!page) await wait(500);
+}
+if (!page) {
+  screen('failed.png');
+  const targets = await fetch('http://127.0.0.1:9333/json').then((response) => response.text());
+  app.kill();
+  throw new Error(`the interface did not load: ${pages().map((item) => item.url()).join(', ')} ${targets}`);
+}
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
 await page.waitForSelector('html[data-ready=true]', { timeout: 20000 });
@@ -71,6 +84,7 @@ await wait(2500);
 const status = await page.locator('#status-engine').textContent();
 check(/kHz/.test(status), 'shows that the engine is working', status);
 await page.screenshot({ path: join(shots, '2-playing.png') });
+screen('3-window.png');
 await new Promise((resolve) => player.once('exit', resolve));
 
 await page.locator('#compare').click();

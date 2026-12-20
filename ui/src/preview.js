@@ -6,7 +6,7 @@ const texts = new Map();
 let monitored = null;
 
 const devices = [
-  { guid: '{11111111-0000-0000-0000-000000000001}', name: 'Headphones', adapter: 'Realtek(R) Audio', active: true, isDefault: true, attached: scenario !== 'new' && scenario !== 'conflict', conflict: scenario === 'conflict', effectsDisabled: false, formFactor: 3, sampleRate: 48000, bits: 16, channels: 2 },
+  { guid: '{11111111-0000-0000-0000-000000000001}', name: 'Headphones', adapter: 'Realtek(R) Audio', active: true, isDefault: true, attached: !['new', 'conflict', 'denied'].includes(scenario), conflict: scenario === 'conflict', effectsDisabled: false, formFactor: 3, sampleRate: 48000, bits: 16, channels: 2 },
   { guid: '{11111111-0000-0000-0000-000000000002}', name: 'Speakers', adapter: 'Realtek(R) Audio', active: true, isDefault: false, attached: true, conflict: false, effectsDisabled: false, formFactor: 1, sampleRate: 48000, bits: 16, channels: 2 },
   { guid: '{11111111-0000-0000-0000-000000000003}', name: 'Headphones', adapter: 'soundcore Q20i', active: false, isDefault: false, attached: true, conflict: false, effectsDisabled: false, formFactor: 3, sampleRate: 44100, bits: 16, channels: 2 },
 ];

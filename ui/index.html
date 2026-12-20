@@ -70,7 +70,10 @@
         <div id="tones" class="tones"></div>
       </section>
 
-      <p id="status" class="status" role="status"><span id="status-engine"></span><span id="status-level"></span></p>
+      <div class="status-line">
+        <p id="status" class="status"><span id="status-engine"></span><span id="status-level"></span></p>
+        <div id="toast" class="toast" role="status"></div>
+      </div>
 
       <div class="bench">
         <section class="points">
@@ -89,6 +92,5 @@
     </main>
 
     <dialog id="dialog"></dialog>
-    <div id="toast" class="toast" role="status" aria-live="polite"></div>
   </body>
 </html>

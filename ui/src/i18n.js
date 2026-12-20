@@ -1,6 +1,7 @@
 const id = {
   outputs: 'Perangkat suara',
   presets: 'Preset',
+  preset: 'Preset',
   yourPresets: 'Preset saya',
   findHeadphone: 'Cari headphone saya',
   moreActions: 'Impor dan lainnya',
@@ -136,6 +137,7 @@ const id = {
 const en = {
   outputs: 'Sound devices',
   presets: 'Presets',
+  preset: 'Preset',
   yourPresets: 'My presets',
   findHeadphone: 'Find my headphones',
   moreActions: 'Import and more',

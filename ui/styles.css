@@ -589,11 +589,17 @@ main {
   outline-color: #fff3df;
 }
 
-.status {
+.status-line {
+  position: relative;
   grid-row: 4;
+  min-height: 29px;
+}
+
+.status {
   display: flex;
   justify-content: space-between;
   gap: 20px;
+  margin: 0;
   padding: 9px 4px 0;
   color: var(--muted);
 }
@@ -858,18 +864,19 @@ dialog p {
 }
 
 .toast {
-  position: fixed;
-  bottom: 24px;
-  left: calc(236px + (100vw - 236px) / 2);
+  position: absolute;
+  top: 6px;
+  left: 50%;
   z-index: 10;
-  max-width: 62ch;
-  padding: 9px 16px;
+  width: max-content;
+  max-width: 100%;
+  padding: 4px 14px;
   border-radius: 8px;
   background: var(--ink);
   color: var(--chassis);
   font-weight: 500;
   opacity: 0;
-  transform: translate(-50%, 8px);
+  transform: translate(-50%, -6px);
   transition: opacity 0.16s ease, transform 0.16s ease;
   pointer-events: none;
 }

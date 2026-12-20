@@ -233,7 +233,7 @@ function renderTop() {
   const preset = findPreset(current.preset);
   $('device-name').textContent = item ? item.name : 'EQaudio';
   const name = preset ? (isEdited() ? t('edited', { name: presetName(preset) }) : presetName(preset)) : t('custom');
-  $('preset-state').textContent = item ? `${item.adapter}. ${t('presets')}: ${name}` : t('noDevices');
+  $('preset-state').textContent = item ? `${item.adapter}. ${t('preset')}: ${name}` : t('noDevices');
   $('undo').disabled = !guid || !steps().undo.length;
   $('redo').disabled = !guid || !steps().redo.length;
   for (const id of ['undo', 'redo']) {
@@ -494,9 +494,8 @@ function renderStatus() {
     else if (fresh) engine = t('engineRunning', { rate: formatNumber(live.sampleRate / 1000) });
     else engine = t('engineIdle');
   }
-  $('status-engine').textContent = engine;
   const { preamp, clips } = analyse(current.profile, guid ? rateOf(guid) : 48000);
-  const level = $('status-level');
+  const level = { className: '', textContent: '' };
   const holding = fresh && live.limiter < -0.3;
   const risk = current.on && clips && !current.profile.limiter;
   level.className = risk ? 'risk' : '';
@@ -504,6 +503,8 @@ function renderStatus() {
   else if (risk) level.textContent = t('headroomRisk');
   else if (holding) level.textContent = t('limiterWorking', { db: formatNumber(-live.limiter) });
   else level.textContent = preamp < 0 ? t('headroomLower', { db: formatNumber(-preamp) }) : t('headroomNone');
+  $('status-engine').textContent = engine;
+  Object.assign($('status-level'), level);
 }
 
 function render(animate = false) {
