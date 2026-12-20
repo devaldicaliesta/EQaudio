@@ -8,7 +8,7 @@ Equalizer untuk seluruh suara Windows, diatur lewat dial seperti tuner hi-fi lam
 
 ## Cara pakai
 
-1. Unduh `EQaudio-1.0.0-setup.exe` lalu pasang.
+1. Unduh `EQaudio-1.1.0-setup.exe` lalu pasang.
 2. Buka EQaudio, pilih perangkat suara, klik **Pasang di ...**. Windows meminta izin dan suara berhenti beberapa detik. Tidak perlu restart.
 3. Pilih preset, atau geser Megah, Hangat, Vokal, Detail, dan Udara.
 
@@ -21,7 +21,7 @@ Versi ini belum punya tanda tangan digital berbayar, jadi Windows belum mengenal
 - **SmartScreen** ("Windows protected your PC"): klik *More info*, lalu *Run anyway*.
 - **Smart App Control** aktif: EQaudio tidak bisa jalan, dan tidak ada pengecualian per aplikasi. Cek di *Windows Security > App & browser control > Smart App Control*. Mematikannya menurunkan perlindungan seluruh laptop, jadi pertimbangkan dulu. Equalizer APO tetap bisa dipakai.
 
-Installer dibuat terbuka oleh GitHub Actions dari kode di repo ini. Cocokkan dengan `SHA256SUMS.txt`, atau jalankan `gh attestation verify EQaudio-1.0.0-setup.exe --repo devaldicaliesta/EQaudio`.
+Installer dibuat terbuka oleh GitHub Actions dari kode di repo ini. Cocokkan dengan `SHA256SUMS.txt`, atau jalankan `gh attestation verify EQaudio-1.1.0-setup.exe --repo devaldicaliesta/EQaudio`.
 
 ## Yang bisa dilakukan
 
@@ -31,6 +31,24 @@ Installer dibuat terbuka oleh GitHub Actions dari kode di repo ini. Cocokkan den
 - **Dengar tanpa EQ** dengan kenyaringan yang disamakan, supaya telinga menilai warna suara dan bukan volume
 - Impor file Equalizer APO dan AutoEq, atau ambil langsung pengaturan Equalizer APO yang terpasang
 - Spektrum langsung, undo dan redo, preset sendiri, tema gelap dan terang, bahasa Indonesia dan Inggris
+
+## Preset
+
+| Preset | Cocok untuk | Karakter |
+| --- | --- | --- |
+| Mewah | Sehari-hari | Bass penuh, treble berkilau, bagian tajam sedikit diredam |
+| Mewah lembut | Mendengar lama | Seperti Mewah, lebih halus di telinga |
+| Hangat | Lagu santai | Bass tengah tebal, treble lembut |
+| Vokal jernih | Penyanyi, podcast musik | Suara orang maju ke depan |
+| Bass dalam | Lagu yang bertumpu pada bass | Sub-bass +6 dB, vokal tidak ikut tebal |
+| Lapang | Headphone dan IEM | Udara lebih terbuka, kanal kiri dan kanan sedikit berbaur |
+| Pop, Rock, EDM dan hip-hop, Akustik dan jazz | Jenis musiknya | Pop menonjolkan bass dan vokal, Rock menonjolkan gitar, EDM menonjolkan sub-bass dan hentakan, Akustik menonjolkan badan alat musik dan petikan |
+| Film, Game, Podcast, Malam hari | Kegiatannya | Dialog jelas, langkah kaki terdengar, suara bersih dari dengung, bass ditahan |
+| Speaker laptop | Speaker kecil | Bass yang tidak sanggup dikeluarkan speaker dipotong, sisanya diperjelas |
+
+Kurvanya dirancang dan diperiksa dengan perhitungan, jadi anggap titik awal. Hasil di telinga tergantung headphone. Untuk hasil terbaik, pilih preset dulu, lalu **Cari headphone saya** supaya kekurangan headphone ikut dikoreksi.
+
+Semua preset juga tersedia sebagai file di folder [presets](presets) untuk Equalizer APO: buka Configuration Editor, tambahkan *Include configuration file*, lalu pilih filenya. Crossfeed, limiter, dan treble presisi hanya ada di EQaudio.
 
 ## Dibanding Equalizer APO
 

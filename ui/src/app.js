@@ -4,7 +4,7 @@ import { formatFrequency, formatGain, formatNumber, getLanguage, setLanguage, t 
 import {
   GAINLESS, LIMITS, TONES, TYPES, analyse, clamp, cleanProfile, emptyProfile, hashText, isFlat, round, sameSound, toEngineText, toExportText,
 } from './model.js';
-import { PRESETS } from './presets.js';
+import { GROUPS, PRESETS } from './presets.js';
 import { flattenConfig, parseEqText } from './text.js';
 import { loadCorrection, loadIndex, search } from './autoeq.js';
 
@@ -19,6 +19,7 @@ let guid = null;
 let selected = null;
 let comparing = false;
 let busy = false;
+let showAll = false;
 let live = { running: false, at: 0 };
 let heard = { from: 0, at: 0 };
 let edit = { key: '', at: 0 };
@@ -181,9 +182,21 @@ const isEdited = () => {
   return !preset || !sameSound(soundOf(cleanProfile(preset.profile)), soundOf(slot().profile));
 };
 
+function refill(container, ...content) {
+  const buttons = () => [...container.querySelectorAll('button')];
+  const at = buttons().indexOf(document.activeElement);
+  container.replaceChildren(...content);
+  if (at >= 0) buttons()[Math.min(at, buttons().length - 1)]?.focus({ preventScroll: true });
+}
+
+const matters = (item) => item.guid === guid || item.isDefault || item.attached || item.conflict;
+
 function renderDevices() {
-  $('devices').replaceChildren(
-    ...devices.map((item) =>
+  const others = devices.length > 4 ? devices.filter((item) => !matters(item)) : [];
+  const shown = showAll ? devices : devices.filter((item) => !others.includes(item));
+  refill(
+    $('devices'),
+    ...shown.map((item) =>
       h(
         'li',
         {},
@@ -197,6 +210,14 @@ function renderDevices() {
     ),
   );
   if (!devices.length) $('devices').append(h('li', { className: 'row', text: t('noDevices') }));
+  if (others.length) {
+    const label = showAll ? t('fewerDevices') : t('moreDevices', { count: others.length });
+    const toggle = () => {
+      showAll = !showAll;
+      renderDevices();
+    };
+    $('devices').append(h('li', {}, h('button', { type: 'button', className: 'row row-more', 'aria-expanded': String(showAll), text: label, onclick: toggle })));
+  }
 }
 
 function presetRow(preset) {
@@ -223,8 +244,8 @@ function presetRow(preset) {
 }
 
 function renderPresets() {
-  $('presets').replaceChildren(...PRESETS.map(presetRow));
-  $('own-presets').replaceChildren(...state.presets.map(presetRow));
+  refill($('presets'), ...GROUPS.flatMap((group) => [h('h2', { text: t(group) }), h('ul', { className: 'rail-list' }, ...PRESETS.filter((preset) => preset.group === group).map(presetRow))]));
+  refill($('own-presets'), ...state.presets.map(presetRow));
   $('own-title').hidden = state.presets.length === 0;
 }
 
@@ -361,7 +382,8 @@ function renderPoints(force = false) {
     editorShape = '';
     return;
   }
-  $('point-tabs').replaceChildren(
+  refill(
+    $('point-tabs'),
     ...points.map((point, index) =>
       h('button', {
         type: 'button',

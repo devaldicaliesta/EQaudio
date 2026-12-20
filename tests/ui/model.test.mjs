@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
+import { logSpace } from '../../ui/src/dsp.js';
 import { parseIndex, search } from '../../ui/src/autoeq.js';
 import { dictionaries } from '../../ui/src/i18n.js';
 import { TONES, analyse, cleanProfile, emptyProfile, hashText, isFlat, responses, toEngineText, toExportText } from '../../ui/src/model.js';
-import { PRESETS } from '../../ui/src/presets.js';
+import { GROUPS, PRESETS } from '../../ui/src/presets.js';
+import { presetFiles } from '../../tools/presets.mjs';
 import { flattenConfig, matchesDevice, parseEqText } from '../../ui/src/text.js';
 
 const engine = process.env.ENGINE_TESTS;
@@ -79,6 +81,35 @@ test('every built-in preset is clean and only Flat is flat', () => {
   for (const preset of PRESETS) {
     assert.deepEqual(cleanProfile(preset.profile), preset.profile);
     assert.equal(isFlat(preset.profile), preset.id === 'flat', preset.id);
+  }
+});
+
+test('presets sound different, stay moderate and have a name', () => {
+  const frequencies = logSpace(200, 40, 16000);
+  const curves = PRESETS.map(({ profile }) => {
+    const values = responses(profile, frequencies).left;
+    const mean = values.reduce((sum, value) => sum + value, 0) / values.length;
+    return values.map((value) => value - mean);
+  });
+  PRESETS.forEach((preset, i) => {
+    assert.ok(GROUPS.includes(preset.group) && dictionaries.id[preset.id] && dictionaries.en[preset.id], preset.id);
+    assert.ok(analyse(preset.profile).peak <= 6, preset.id);
+    for (let j = 0; j < i; j++) {
+      const distance = Math.sqrt(curves[i].reduce((sum, value, k) => sum + (value - curves[j][k]) ** 2, 0) / frequencies.length);
+      assert.ok(distance > 0.6, `${preset.id} and ${PRESETS[j].id} differ by only ${distance.toFixed(2)} dB`);
+    }
+  });
+});
+
+test('preset files for Equalizer APO match the app and never clip', () => {
+  const folder = new URL('../../presets/', import.meta.url);
+  const files = presetFiles();
+  assert.deepEqual(readdirSync(folder).sort(), Object.keys(files).sort());
+  for (const [name, text] of Object.entries(files)) {
+    assert.equal(readFileSync(new URL(name, folder), 'utf8').replaceAll('\r\n', '\n'), text, name);
+    const { profile, preamp, skipped } = parseEqText(text);
+    const { left } = responses({ ...profile, precise: false });
+    assert.ok(skipped === 0 && Math.max(...left) + (preamp ?? 0) <= 0.01, name);
   }
 });
 

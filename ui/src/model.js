@@ -120,7 +120,7 @@ export function toEngineText(profile, { on = true, compare = false, rate = 48000
 }
 
 export function toExportText(profile) {
-  return toEngineText(profile)
+  return toEngineText({ ...profile, precise: false })
     .split('\n')
     .filter((line) => !/^(Precision|Crossfeed|Limiter):/.test(line))
     .join('\n');

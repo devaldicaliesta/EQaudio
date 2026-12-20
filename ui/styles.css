@@ -105,7 +105,8 @@ ul {
   flex: 1;
   min-height: 0;
   overflow-y: auto;
-  padding: 22px 12px 12px;
+  padding: 22px 12px 36px;
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
   scrollbar-width: thin;
   scrollbar-color: var(--line) transparent;
 }
@@ -118,8 +119,15 @@ ul {
   padding: 0 10px 6px;
 }
 
-.rail-list + h2 {
+.rail-list + h2,
+#presets + h2 {
   margin-top: 16px;
+}
+
+.row-more {
+  padding-block: 5px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .rail-list li {

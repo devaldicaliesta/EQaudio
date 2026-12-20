@@ -10,6 +10,10 @@ const devices = [
   { guid: '{11111111-0000-0000-0000-000000000002}', name: 'Speakers', adapter: 'Realtek(R) Audio', active: true, isDefault: false, attached: true, conflict: false, effectsDisabled: false, formFactor: 1, sampleRate: 48000, bits: 16, channels: 2 },
   { guid: '{11111111-0000-0000-0000-000000000003}', name: 'Headphones', adapter: 'soundcore Q20i', active: false, isDefault: false, attached: true, conflict: false, effectsDisabled: false, formFactor: 3, sampleRate: 44100, bits: 16, channels: 2 },
 ];
+if (scenario === 'many') {
+  const names = ['Voicemeeter Input', 'Voicemeeter AUX Input', 'Voicemeeter VAIO3 Input', 'Voicemeeter In 1', 'Voicemeeter In 2', 'CABLE Input', 'CABLE In 16ch', 'FxSound Speakers'];
+  names.forEach((name, i) => devices.push({ guid: `{22222222-0000-0000-0000-00000000000${i}}`, name, adapter: name.split(' ')[0], active: true, isDefault: false, attached: false, conflict: false, effectsDisabled: false, formFactor: 1, sampleRate: 48000, bits: 16, channels: 2 }));
+}
 
 const otherConfig = {
   'config.txt': 'Device: Headphones Realtek\nInclude: iem.txt\nDevice: all\n',
@@ -36,7 +40,7 @@ setInterval(() => {
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 const commands = {
-  start: () => JSON.stringify({ version: '1.0.0', language: 'id', other: true }),
+  start: () => JSON.stringify({ version: '1.1.0', language: 'id', other: true }),
   load: () => localStorage.getItem('eqaudio') ?? '',
   save: (text) => localStorage.setItem('eqaudio', text) ?? '',
   devices: () => JSON.stringify(scenario === 'empty' ? [] : devices),
