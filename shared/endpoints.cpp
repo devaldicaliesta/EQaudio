@@ -426,7 +426,9 @@ Result detach(const std::wstring& guid) {
                                 parent.put(), nullptr) == ERROR_SUCCESS) {
                 Key child;
                 if (RegCreateKeyExW(parent.get(), L"FxProperties", 0, nullptr, REG_OPTION_BACKUP_RESTORE, DELETE, nullptr, child.put(), nullptr) == ERROR_SUCCESS) {
-                    RegDeleteKeyExW(child.get(), L"", KEY_WOW64_64KEY, 0);
+                    using DeleteKey = LONG(NTAPI*)(HANDLE);
+                    const auto deleteKey = reinterpret_cast<DeleteKey>(GetProcAddress(GetModuleHandleW(L"ntdll.dll"), "NtDeleteKey"));
+                    if (deleteKey != nullptr) deleteKey(child.get());
                 }
             }
         }

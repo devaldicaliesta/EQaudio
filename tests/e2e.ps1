@@ -45,6 +45,7 @@ function Measure-Tones([int]$Seconds = 2, [string]$Source = $capture) {
     $code = $LASTEXITCODE
     $lines = @($output | Where-Object { $_ -is [string] -and $_.StartsWith('{') })
     if ($code -ne 0 -or -not $lines) { throw "probe failed with code ${code}: $($output -join ' ')" }
+    $script:lastMeasurement = $lines -join "`n"
     $lines[-1] | ConvertFrom-Json
 }
 
@@ -107,6 +108,7 @@ Confirm-That ($worst -lt 0.2) 'a new profile applies while sound is playing' "wo
 
 Set-Profile ''
 $worst = Compare-Tones (Measure-Tones) $reference $null
+if ($worst -ge 0.05) { Write-Host "measured:`n$lastMeasurement" }
 Confirm-That ($worst -lt 0.05) 'an empty profile leaves the sound untouched' "worst error $([Math]::Round($worst, 3)) dB"
 
 Set-Profile $profileText
@@ -127,8 +129,9 @@ Set-ItemProperty '$key' '$effects,5' '$($vendor[5])'
 Set-ItemProperty '$key' '$effects,6' '$($vendor[6])'
 Set-ItemProperty '$key' '$effects,7' '$($vendor[7])'
 "@
-$encoded = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($script))
-schtasks /create /tn EQaudioSeed /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /f /tr "powershell -NoProfile -EncodedCommand $encoded" | Out-Null
+$seedFile = Join-Path $env:SystemRoot 'Temp\eqaudio-seed.ps1'
+Set-Content $seedFile $script
+schtasks /create /tn EQaudioSeed /sc once /st 00:00 /ru SYSTEM /rl HIGHEST /f /tr "powershell -NoProfile -ExecutionPolicy Bypass -File $seedFile" | Out-Null
 schtasks /run /tn EQaudioSeed | Out-Null
 Start-Sleep 4
 schtasks /delete /tn EQaudioSeed /f | Out-Null
@@ -149,6 +152,7 @@ if ($seeded -match '62dc1a93') {
     Confirm-That ((Read-Effects $render) -eq $seeded) 'uninstall restores the vendor settings exactly'
 } else {
     Confirm-That $false 'vendor effects could be prepared'
+    $null = Invoke-Ctl @('uninstall')
 }
 Confirm-That (-not (Test-Path "HKLM:\SOFTWARE\Classes\CLSID\$ours")) 'uninstall removes the registration'
 Confirm-That (-not (Test-Path 'HKLM:\SOFTWARE\EQaudio')) 'uninstall removes its settings key'

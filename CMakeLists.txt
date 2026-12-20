@@ -36,8 +36,8 @@ if(EXISTS "${CMAKE_SOURCE_DIR}/app/main.cpp")
     include(FetchContent)
     FetchContent_Declare(webview2
         URL https://www.nuget.org/api/v2/package/Microsoft.Web.WebView2/1.0.4370.26
-        DOWNLOAD_NAME webview2.zip
-        DOWNLOAD_NO_EXTRACT FALSE)
+        URL_HASH SHA256=1c0dacac84b70109b3fd42f90c53a0ba942abc3a87590d7a4e0ccd86e4a06cf4
+        DOWNLOAD_NAME webview2.zip)
     FetchContent_MakeAvailable(webview2)
     add_executable(EQaudio WIN32 app/main.cpp app/bridge.cpp app/monitor.cpp app/app.rc app/app.manifest)
     target_include_directories(EQaudio PRIVATE "${webview2_SOURCE_DIR}/build/native/include")

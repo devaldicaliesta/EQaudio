@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="id">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self'; img-src 'self' data:; connect-src https://raw.githubusercontent.com https://api.github.com; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="color-scheme" content="dark light" />
+    <title>EQaudio</title>
+    <link rel="icon" href="data:," />
+    <link rel="preload" href="fonts/saira.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="src/app.js"></script>
+  </head>
+  <body>
+    <aside class="rail">
+      <nav class="rail-scroll">
+        <section>
+          <h2 data-t="outputs"></h2>
+          <ul id="devices" class="rail-list"></ul>
+        </section>
+        <section>
+          <h2 data-t="presets"></h2>
+          <ul id="presets" class="rail-list"></ul>
+          <h2 id="own-title" data-t="yourPresets" hidden></h2>
+          <ul id="own-presets" class="rail-list"></ul>
+        </section>
+      </nav>
+      <div class="rail-foot">
+        <button id="find-headphone" class="button wide" type="button" data-t="findHeadphone"></button>
+        <button id="more" class="button quiet wide" type="button" aria-haspopup="menu" aria-expanded="false" data-t="moreActions"></button>
+        <div id="menu" class="menu" role="menu" hidden></div>
+      </div>
+    </aside>
+
+    <main>
+      <header class="top">
+        <div class="identity">
+          <h1 id="device-name"></h1>
+          <p id="preset-state"></p>
+        </div>
+        <div class="actions">
+          <button id="undo" class="icon" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8h8a4 4 0 0 1 0 8H8M4 8l3.5-3.5M4 8l3.5 3.5" /></svg></button>
+          <button id="redo" class="icon" type="button"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 8H8a4 4 0 0 0 0 8h4M16 8l-3.5-3.5M16 8l-3.5 3.5" /></svg></button>
+          <button id="save" class="button" type="button" data-t="save"></button>
+          <button id="compare" class="button" type="button" aria-pressed="false"></button>
+          <button id="power" class="power" type="button" role="switch" aria-checked="true"><span class="power-lamp"></span><span id="power-text"></span></button>
+        </div>
+      </header>
+
+      <div id="notice" class="notice" hidden>
+        <div>
+          <strong id="notice-title"></strong>
+          <p id="notice-text"></p>
+        </div>
+        <div class="notice-actions">
+          <button id="notice-import" class="button" type="button" data-t="importOther" hidden></button>
+          <button id="attach" class="button strong" type="button"></button>
+        </div>
+      </div>
+
+      <section id="dial" class="dial">
+        <div id="plot" class="plot">
+          <canvas id="canvas"></canvas>
+          <div id="needle" class="needle" hidden><span></span></div>
+          <div id="handles"></div>
+        </div>
+        <div id="tones" class="tones"></div>
+      </section>
+
+      <p id="status" class="status" role="status"><span id="status-engine"></span><span id="status-level"></span></p>
+
+      <div class="bench">
+        <section class="points">
+          <div class="bench-head">
+            <h2 data-t="points"></h2>
+            <button id="add-point" class="button quiet" type="button" data-t="addPoint"></button>
+          </div>
+          <div id="point-tabs" class="point-tabs"></div>
+          <div id="point-editor"></div>
+        </section>
+        <section class="extras">
+          <div class="bench-head"><h2 data-t="space"></h2></div>
+          <div id="extras"></div>
+        </section>
+      </div>
+    </main>
+
+    <dialog id="dialog"></dialog>
+    <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  </body>
+</html>
