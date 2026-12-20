@@ -68,6 +68,8 @@ EQaudio is a system-wide equalizer for Windows 10 (1809 or later) and Windows 11
 2. Open EQaudio, choose a sound device and press **Install on ...**. Sound stops for a few seconds. No restart is needed.
 3. Pick a preset or move the five tone sliders. Double-click the dial for precise points.
 
+![EQaudio in the light theme with the Clear vocals preset](docs/eqaudio-light.png)
+
 The app follows the Windows language and can be switched under *Import and more*.
 
 **If Windows blocks it:** this build is not code signed yet. With SmartScreen, choose *More info*, then *Run anyway*. If Smart App Control is on, EQaudio cannot run and Windows offers no exception for a single app. Turning Smart App Control off lowers protection for the whole PC, so weigh that first.

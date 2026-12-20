@@ -121,8 +121,6 @@ Confirm-That ((Read-Effects $render) -eq $before) 'device settings are restored 
 $worst = Compare-Tones (Measure-Tones) $reference $null
 Confirm-That ($worst -lt 0.05) 'sound is back to the original' "worst error $([Math]::Round($worst, 3)) dB"
 
-$key = "$base\Render\$render\FxProperties"
-$vendor = @{ 5 = '{62dc1a93-ae24-464c-a43e-452f824c4250}'; 6 = '{637c490d-eee3-4c0a-973f-371958802da2}'; 7 = '{13AB3EBD-137E-4903-9D89-60BE8277FD17}' }
 Add-Type @'
 using System;
 using System.ComponentModel;
@@ -132,9 +130,10 @@ public static class Seed {
     [DllImport("ntdll.dll")] static extern int RtlAdjustPrivilege(int privilege, bool enable, bool thread, out bool before);
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern int RegCreateKeyExW(IntPtr root, string path, int reserved, string type, int options, int access, IntPtr security, out IntPtr key, out int state);
     [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern int RegSetValueExW(IntPtr key, string name, int reserved, int type, byte[] data, int size);
+    [DllImport("advapi32.dll", CharSet = CharSet.Unicode)] static extern int RegDeleteValueW(IntPtr key, string name);
     [DllImport("advapi32.dll")] static extern int RegCloseKey(IntPtr key);
     static void Check(int code) { if (code != 0) throw new Win32Exception(code); }
-    public static void Write(string path, string[] names, string[] values) {
+    public static void Write(string path, string[] remove, string[] names, string[] values, bool[] lists) {
         bool before;
         RtlAdjustPrivilege(17, true, false, out before);
         RtlAdjustPrivilege(18, true, false, out before);
@@ -142,34 +141,67 @@ public static class Seed {
         int state;
         Check(RegCreateKeyExW(new IntPtr(unchecked((int)0x80000002)), path, 0, null, 4, 0x20006, IntPtr.Zero, out key, out state));
         try {
+            foreach (string name in remove) RegDeleteValueW(key, name);
             for (int i = 0; i < names.Length; i++) {
-                byte[] data = Encoding.Unicode.GetBytes(values[i] + "\0");
-                Check(RegSetValueExW(key, names[i], 0, 1, data, data.Length));
+                byte[] data = Encoding.Unicode.GetBytes(values[i].Replace("|", "\0") + (lists[i] ? "\0\0" : "\0"));
+                Check(RegSetValueExW(key, names[i], 0, lists[i] ? 7 : 1, data, data.Length));
             }
         } finally { RegCloseKey(key); }
     }
 }
 '@
-[Seed]::Write($key.Replace('HKLM:\', ''), [string[]](5, 6, 7 | ForEach-Object { "$effects,$_" }), [string[]](5, 6, 7 | ForEach-Object { $vendor[$_] }))
-$seeded = Read-Effects $render
-Write-Host "effects with a vendor driver:`n$seeded"
-if ($seeded -match '62dc1a93') {
+
+$modes = '{d3993a3f-99c2-4402-b5ec-a92a0367664b}'
+$default = '{C18E2F7E-933D-4965-B7D1-1EEF228D2AF3}'
+$stream = '{62dc1a93-ae24-464c-a43e-452f824c4250}'
+$mode = '{637c490d-eee3-4c0a-973f-371958802da2}'
+$endpoint = '{13AB3EBD-137E-4903-9D89-60BE8277FD17}'
+$otherPre = '{EACD2258-FCAC-4FF4-B36D-419E924A6D79}'
+$otherPost = '{EC1CC9CE-FAED-4822-828A-82A81A6F018F}'
+
+function Set-Effects([hashtable]$Values) {
+    $path = "$base\Render\$render\FxProperties"
+    $present = @(if (Test-Path $path) { (Get-Item $path).GetValueNames() })
+    $names = [string[]]$Values.Keys
+    [Seed]::Write($path.Replace('HKLM:\', ''), [string[]]$present, $names, [string[]]($names | ForEach-Object { $Values[$_] -join '|' }), [bool[]]($names | ForEach-Object { $Values[$_] -is [array] }))
+}
+
+function Test-Layout([string]$Title, [hashtable]$Layout, [hashtable]$Reference, [string[]]$Kept, [string[]]$Gone) {
+    Set-Effects $Reference
     $null = Invoke-Ctl @('restart-audio')
     Start-Sleep 1
-    $vendorReference = Measure-Tones
-    Confirm-That ((Invoke-Ctl @('attach', $render, '--restart-audio')) -eq 0) 'engine attaches next to vendor effects'
+    $sound = Measure-Tones
+    Set-Effects $Layout
+    $seeded = Read-Effects $render
+    $null = Invoke-Ctl @('install')
+    Set-Profile $profileText
+    Confirm-That ((Invoke-Ctl @('attach', $render, '--restart-audio')) -eq 0) "$Title`: engine attaches"
     $state = Read-Effects $render
     Write-Host "effects after:`n$state"
-    Confirm-That ($state -match '62dc1a93' -and $state -match '637c490d' -and $state -match '13AB3EBD' -and $state -match $ours) 'vendor effects stay in place'
+    $allKept = @($Kept | Where-Object { $state -notmatch [regex]::Escape($_) }).Count -eq 0
+    $allGone = @($Gone | Where-Object { $_ -and $state -match [regex]::Escape($_) }).Count -eq 0
+    Confirm-That ($allKept -and $allGone -and $state -match $ours) "$Title`: the right effects stay in place"
     Start-Sleep 1
-    $worst = Compare-Tones (Measure-Tones) $vendorReference $expected
-    Confirm-That ($worst -lt 0.3) 'the profile works next to vendor effects' "worst error $([Math]::Round($worst, 3)) dB"
-    Confirm-That ((Invoke-Ctl @('uninstall')) -eq 0) 'uninstall succeeds'
-    Confirm-That ((Read-Effects $render) -eq $seeded) 'uninstall restores the vendor settings exactly'
-} else {
-    Confirm-That $false 'vendor effects could be prepared'
-    $null = Invoke-Ctl @('uninstall')
+    $worst = Compare-Tones (Measure-Tones) $sound $expected
+    Confirm-That ($worst -lt 0.3) "$Title`: the sound follows the profile" "worst error $([Math]::Round($worst, 3)) dB"
+    Confirm-That ((Invoke-Ctl @('uninstall')) -eq 0) "$Title`: uninstall succeeds"
+    Confirm-That ((Read-Effects $render) -eq $seeded) "$Title`: uninstall restores the device exactly"
 }
+
+$legacy = @{ "$effects,5" = $stream; "$effects,6" = $mode; "$effects,7" = $endpoint }
+Test-Layout 'vendor effects' $legacy $legacy @($stream, $mode, $endpoint) @()
+
+$composite = @{ "$effects,13" = @($stream); "$effects,14" = @($mode); "$effects,15" = @($endpoint); "$modes,5" = @($default); "$modes,6" = @($default); "$modes,7" = @($default) }
+Test-Layout 'effect lists' $composite $composite @($stream, $mode, $endpoint) @()
+
+$shared = $composite.Clone()
+$shared["$effects,5"] = $otherPre
+$shared["$effects,7"] = $otherPost
+$backup = New-Item "HKLM:\SOFTWARE\EqualizerAPO\Child APOs\$render" -Force
+foreach ($index in 1, 2, 5, 6, 7) { Set-ItemProperty $backup.PSPath "$effects,$index" '!VALUE' }
+Test-Layout 'Equalizer APO on effect lists' $shared $composite @($stream, $mode, $endpoint) @($otherPre, $otherPost)
+Remove-Item 'HKLM:\SOFTWARE\EqualizerAPO' -Recurse
+
 Confirm-That (-not (Test-Path "HKLM:\SOFTWARE\Classes\CLSID\$ours")) 'uninstall removes the registration'
 Confirm-That (-not (Test-Path 'HKLM:\SOFTWARE\EQaudio')) 'uninstall removes its settings key'
 $null = Invoke-Ctl @('restart-audio')
