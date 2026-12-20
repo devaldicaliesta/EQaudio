@@ -49,7 +49,7 @@ Equalizer APO tetap pilihan tepat kalau butuh VST atau convolution. Keduanya bis
 
 ## Perlu diketahui
 
-- EQ tidak menyentuh aplikasi yang memakai WASAPI Exclusive atau ASIO, karena jalurnya melewati mesin suara Windows.
+- EQ tidak menyentuh aplikasi yang memakai WASAPI Exclusive atau ASIO, karena aplikasi itu tidak memakai mesin suara Windows.
 - Agar Windows mau memuat efek tanpa sertifikat Microsoft, installer menyetel `DisableProtectedAudioDG`, sama seperti Equalizer APO. Nilai lama dikembalikan saat dilepas.
 - Setelan perangkat dicadangkan sebelum diubah dan dikembalikan saat EQ dilepas atau aplikasi dihapus.
 - EQaudio tidak mengirim data. Internet dipakai hanya saat mencari headphone atau memeriksa versi baru.
